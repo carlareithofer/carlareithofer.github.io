@@ -102,6 +102,9 @@ section{position:relative}
 .tv.on #knob1{transform:rotate(130deg)}
 .tv .lift,.tv{transition:transform .35s var(--ease)}
 .tv:hover{transform:translateY(-4px)}
+.tv .screen{isolation:isolate;-webkit-clip-path:inset(0 round 22px / 26px);clip-path:inset(0 round 22px / 26px);transform:translateZ(0)}
+.tv .screen .pic{-webkit-clip-path:inset(0 round 22px / 26px);clip-path:inset(0 round 22px / 26px)}
+.tv .screen>*,.tv .screen .pic img{border-radius:inherit}
 .tvhint{position:absolute;right:-6px;bottom:-40px;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--brass)}
 
 /* ═══ TYPEWRITER ═══ */
@@ -709,7 +712,10 @@ Outside university courses, I have been a trainee in the UPB Drive Formula Stude
   const typed=document.getElementById('typed'),paper=document.getElementById('paper'),sig=document.getElementById('sig'),stage=document.getElementById('twstage'),fitEl=document.getElementById('twfit');
   let n=0,started=false,tok=0;
   function press(ch){const k=keyMap[(ch||'').toUpperCase()]||keyMap[' '];if(!k)return;k.classList.add('down');setTimeout(()=>k.classList.remove('down'),60);}
-  function fit(){const colW=fitEl.clientWidth;const mob=innerWidth<=860;const sc=Math.min(1.2,colW/600,(innerHeight-(mob?150:175))/(stage.offsetHeight-40));stage.style.transform=`scale(${sc})`;fitEl.style.height=(stage.offsetHeight*sc)+'px';}
+  let fitW=0,fitH=0;
+  function fit(force){const mob=innerWidth<=860;
+    if(!force&&mob&&innerWidth===fitW)return; fitH=innerHeight; fitW=innerWidth;
+    const colW=fitEl.clientWidth;const sc=Math.min(1.2,colW/600,(fitH-(mob?150:175))/(stage.offsetHeight-40));stage.style.transform=`scale(${sc})`;fitEl.style.height=(stage.offsetHeight*sc)+'px';}
   function render(){
     typed.innerHTML=TEXT.slice(0,n).replace(/&/g,'&amp;').replace(/</g,'&lt;')+(n<TEXT.length?'<span class="caret"></span>':'');
     const done=n>=TEXT.length,h=paper.offsetHeight;
@@ -730,7 +736,7 @@ Outside university courses, I have been a trainee in the UPB Drive Formula Stude
   document.querySelector('.machine').addEventListener('click',()=>{const t=++tok;started=true;n=0;sig.classList.remove('show');paper.style.transition='transform .45s ease-in';render();paper.style.transform=`translateY(${paper.offsetHeight-46}px)`;setTimeout(()=>{paper.style.transition='transform .18s ease-out';step(t);},reduce?0:600);});
   const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting&&e.intersectionRatio>=.8)start();});},{threshold:[.8,.9,1]});
   io.observe(document.querySelector('.machine'));
-  addEventListener('resize',()=>{fit();render();});fit();render();
+  addEventListener('resize',()=>{const w=fitW;fit();if(innerWidth!==w||innerWidth>860)render();});fit(true);render();
 })();
 
 /* ═══ NAV: About shows the whole typewriter ═══ */
@@ -740,10 +746,13 @@ document.querySelectorAll('a[href="#about"]').forEach(a=>a.addEventListener('cli
 
 /* ═══ same arch size for typewriter and box ═══ */
 function syncArch(){const t=document.getElementById('twarch'),b=document.getElementById('boxarch');if(!t||!b)return;
-  if(innerWidth<=860){b.style.cssText='width:84%;height:92%;bottom:2%';return;}
+  if(innerWidth<=860){const tr=t.getBoundingClientRect(),st=b.parentElement;st.style.height=(tr.height+30)+'px';
+    b.style.width=tr.width+'px';b.style.height=tr.height+'px';b.style.bottom='0px';
+    const fb=document.querySelector('.f-front').getBoundingClientRect().bottom,sb=st.getBoundingClientRect().bottom;b.style.bottom=Math.max(0,sb-fb-6)+'px';return;}
+  b.parentElement.style.height='';
   const tr=t.getBoundingClientRect(),pr=b.parentElement.getBoundingClientRect();
   b.style.width=tr.width+'px';b.style.height=tr.height+'px';b.style.bottom=(pr.bottom-tr.bottom)+'px';}
-addEventListener('resize',syncArch);addEventListener('load',syncArch);setTimeout(syncArch,300);
+let archW=0;addEventListener('resize',()=>{if(innerWidth<=860&&innerWidth===archW)return;archW=innerWidth;syncArch();});addEventListener('load',syncArch);setTimeout(syncArch,300);
 
 /* ═══ LILY replay ═══ */
 document.querySelector('.lily .sway').addEventListener('click',()=>{document.querySelectorAll('.lily .draw,.lily .fadein,.lily .bloom').forEach(el=>{el.style.animation='none';el.getBoundingClientRect();el.style.animation='';});});
